@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Subjects{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Subject Management</h1><p class="page-subtitle">Course subjects assigned to departments, years, semesters, and faculty.</p></div>
+  {% if user.is_admin_role %}<a href="{% url 'academics:subject_create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>Add Subject</a>{% endif %}
+</div>
+<div class="card-saas mb-4">
+  <div class="card-saas-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4"><input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Code or subject name..."></div>
+      <div class="col-6 col-md-2">
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Depts</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="year" class="form-select form-select-sm">
+          <option value="">All Years</option>
+          {% for y in years %}<option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>Year {{ y }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="semester" class="form-select form-select-sm">
+          <option value="">All Semesters</option>
+          {% for s in semesters %}<option value="{{ s }}" {% if selected_sem == s|stringformat:"s" %}selected{% endif %}>Semester {{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+        <a href="{% url 'academics:subject_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-left"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card-saas">
+  <div class="table-responsive">
+    <table class="table-saas">
+      <thead><tr><th>Code</th><th>Subject Name</th><th>Department</th><th class="text-center">Year / Sem</th><th class="text-center">Credits</th><th>Faculty</th><th class="text-center">Marks Scheme</th>{% if user.is_admin_role %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for s in subjects %}
+          <tr>
+            <td class="fw-bold">{{ s.code }}</td>
+            <td>{{ s.name }}</td>
+            <td><span class="badge-soft primary">{{ s.department.code }}</span></td>
+            <td class="text-center">Y{{ s.year }} / S{{ s.semester }}</td>
+            <td class="text-center">{{ s.credits }}</td>
+            <td>{{ s.faculty.full_name|default:'Unassigned' }}</td>
+            <td class="text-center small text-muted">{{ s.max_internal }} + {{ s.max_external }} + {{ s.max_assignment }} = {{ s.max_total }}</td>
+            {% if user.is_admin_role %}
+              <td class="text-end text-nowrap">
+                <a href="{% url 'academics:subject_edit' s.pk %}" class="btn btn-sm btn-outline-warning"><i class="fa-regular fa-pen-to-square"></i></a>
+                <form method="post" action="{% url 'academics:subject_delete' s.pk %}" class="d-inline" data-confirm="Delete subject '{{ s.code }} — {{ s.name }}'?">
+                  {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+                </form>
+              </td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-5">No subjects found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="px-4 py-3 border-top d-flex justify-content-between align-items-center" style="border-color:var(--border-color)!important;">
+      <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&department={{ selected_dept }}&year={{ selected_year }}&semester={{ selected_sem }}">Prev</a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&department={{ selected_dept }}&year={{ selected_year }}&semester={{ selected_sem }}">Next</a></li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

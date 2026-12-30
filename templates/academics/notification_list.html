@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Notifications Center</h1><p class="page-subtitle">System announcements, exam alerts, and academic updates.</p></div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{% url 'academics:notification_mark_all_read' %}">
+      {% csrf_token %}<button type="submit" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-check-double me-1"></i>Mark All Read</button>
+    </form>
+    {% if can_send %}<a href="{% url 'academics:notification_create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane me-1"></i>Send Notification</a>{% endif %}
+  </div>
+</div>
+<div class="card-saas">
+  <div class="card-saas-body py-2">
+    {% for n in notifications %}
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 py-3 border-bottom" style="border-color:var(--border-subtle)!important;">
+        <div class="d-flex gap-3">
+          <div class="kpi-icon {% if n.notification_type == 'danger' %}red{% elif n.notification_type == 'warning' %}amber{% elif n.notification_type == 'success' %}green{% else %}blue{% endif %}" style="width:40px;height:40px;font-size:16px;">
+            <i class="fa-solid {% if n.notification_type == 'danger' %}fa-circle-exclamation{% elif n.notification_type == 'warning' %}fa-triangle-exclamation{% elif n.notification_type == 'success' %}fa-circle-check{% else %}fa-bell{% endif %}"></i>
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-bold">{{ n.title }}</span>
+              {% if not n.read_by_user %}<span class="badge bg-primary" style="font-size:10px;">New</span>{% endif %}
+              <span class="badge-soft {{ n.notification_type }}" style="font-size:10px;">{{ n.get_target_role_display }}</span>
+            </div>
+            <p class="text-muted small mb-1">{{ n.message }}</p>
+            <small class="text-muted">{{ n.created_at|date:"d M Y, H:i" }}{% if n.created_by %} &bull; by {{ n.created_by.display_name }}{% endif %}</small>
+          </div>
+        </div>
+        {% if not n.read_by_user %}
+          <form method="post" action="{% url 'academics:notification_mark_read' n.pk %}">
+            {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">Mark Read</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="text-center text-muted py-5">You have no notifications right now.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

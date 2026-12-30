@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ faculty.full_name }} — Faculty Profile{% endblock %}
+
+{% block content %}
+<div class="profile-banner mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index:2;">
+    <div class="d-flex align-items-center gap-3">
+      <div class="avatar-circle lg">
+        {% if faculty.photo %}<img src="{{ faculty.photo.url }}" alt="{{ faculty.full_name }}">{% else %}{{ faculty.user.initials }}{% endif %}
+      </div>
+      <div>
+        <span class="badge bg-white bg-opacity-25 text-white mb-1">{{ faculty.employee_id }}</span>
+        <h2 class="fw-bold text-white mb-1">{{ faculty.full_name }}</h2>
+        <div class="text-white-50 small">{{ faculty.designation }} &bull; {{ faculty.department.name }}</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'academics:faculty_edit' faculty.pk %}" class="btn btn-light btn-sm fw-semibold">
+        <i class="fa-regular fa-pen-to-square me-1"></i>Edit Faculty
+      </a>
+      <a href="{% url 'academics:faculty_list' %}" class="btn btn-outline-light btn-sm fw-semibold">
+        <i class="fa-solid fa-arrow-left me-1"></i>Back
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Subjects Assigned</div><div class="kpi-value">{{ subjects|length }}</div></div><div class="kpi-icon blue"><i class="fa-solid fa-book-open"></i></div></div></div></div>
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Student Advisees</div><div class="kpi-value">{{ advisees|length }}</div></div><div class="kpi-icon green"><i class="fa-solid fa-user-graduate"></i></div></div></div></div>
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Status</div><div class="kpi-value">{% if faculty.is_active %}Active{% else %}Inactive{% endif %}</div></div><div class="kpi-icon purple"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card-saas h-100">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-regular fa-address-card text-primary"></i>Faculty Information</h5></div>
+      <div class="card-saas-body small">
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Faculty ID</span><strong>{{ faculty.employee_id }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Login Username</span><strong>{{ faculty.user.username }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Email</span><strong>{{ faculty.email }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Phone</span><strong>{{ faculty.phone|default:'—' }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Department</span><strong>{{ faculty.department.code }} — {{ faculty.department.name }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Designation</span><strong>{{ faculty.designation }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom" style="border-color:var(--border-subtle)!important;"><span class="text-muted">Qualification</span><strong>{{ faculty.qualification|default:'—' }}</strong></div>
+        <div class="d-flex justify-content-between py-2"><span class="text-muted">Joining Date</span><strong>{{ faculty.joining_date|date:"d M Y" }}</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-saas mb-3">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-book-open text-primary"></i>Assigned Subjects</h5></div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Code</th><th>Subject Name</th><th>Department</th><th class="text-center">Year / Sem</th><th class="text-center">Credits</th></tr></thead>
+          <tbody>
+            {% for s in subjects %}
+              <tr>
+                <td class="fw-bold">{{ s.code }}</td>
+                <td>{{ s.name }}</td>
+                <td><span class="badge-soft primary">{{ s.department.code }}</span></td>
+                <td class="text-center">Y{{ s.year }} / S{{ s.semester }}</td>
+                <td class="text-center">{{ s.credits }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No subjects assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-saas">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-user-graduate text-success"></i>Assigned Student Advisees</h5></div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Register No.</th><th>Student Name</th><th>Department</th><th class="text-center">Year / Sem</th><th class="text-end">View</th></tr></thead>
+          <tbody>
+            {% for st in advisees %}
+              <tr>
+                <td class="tabular-nums fw-medium">{{ st.register_number }}</td>
+                <td class="fw-semibold">{{ st.full_name }}</td>
+                <td><span class="badge-soft primary">{{ st.department.code }}</span></td>
+                <td class="text-center">Y{{ st.year }} / S{{ st.semester }}</td>
+                <td class="text-end"><a href="{% url 'academics:student_detail' st.pk %}" class="btn btn-sm btn-outline-primary">Profile</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No advisees assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

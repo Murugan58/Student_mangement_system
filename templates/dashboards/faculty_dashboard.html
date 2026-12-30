@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Faculty Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Faculty Workspace</h1>
+    <p class="page-subtitle">
+      {% if faculty %}{{ faculty.full_name }} &bull; {{ faculty.designation }} &bull; {{ faculty.department.name }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'academics:attendance_mark' %}" class="btn btn-outline-primary btn-sm">
+      <i class="fa-solid fa-calendar-check me-1"></i>Mark Attendance
+    </a>
+    <a href="{% url 'academics:marks_create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus me-1"></i>Add Marks
+    </a>
+  </div>
+</div>
+
+{% if not faculty %}
+  <div class="card-saas p-5 text-center text-muted">No faculty profile linked to this account yet.</div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card-saas hover-lift h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Assigned Students</div><div class="kpi-value">{{ assigned_students_count }}</div></div>
+      <div class="kpi-icon blue"><i class="fa-solid fa-user-graduate"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas hover-lift h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Subjects Handled</div><div class="kpi-value">{{ assigned_subjects_count }}</div></div>
+      <div class="kpi-icon purple"><i class="fa-solid fa-book-open"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas hover-lift h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Class Average</div><div class="kpi-value">{{ avg_performance }}%</div></div>
+      <div class="kpi-icon green"><i class="fa-solid fa-chart-line"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas hover-lift h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Avg Attendance</div><div class="kpi-value">{{ avg_attendance }}%</div><div class="kpi-trend text-warning">{{ pending_subs }} pending review</div></div>
+      <div class="kpi-icon amber"><i class="fa-solid fa-calendar-check"></i></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-chart-bar text-primary"></i>Subject-wise Average Performance</h5>
+        <a href="{% url 'academics:export_analytics_pdf' %}" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-file-pdf me-1"></i>Report</a>
+      </div>
+      <div class="card-saas-body"><div class="chart-container sm"><canvas id="facSubjChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-award text-success"></i>Grade Spread</h5>
+      </div>
+      <div class="card-saas-body"><div class="chart-container sm"><canvas id="facGradeChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-triangle-exclamation text-danger"></i>Students Needing Support</h5>
+        <a href="{% url 'academics:student_list' %}" class="small fw-semibold">All Students</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Student</th><th class="text-center">Avg %</th><th class="text-center">Att %</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for r in support_students %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ r.student.full_name }}</div>
+                  <small class="text-muted">{{ r.student.register_number }}</small>
+                </td>
+                <td class="text-center"><span class="badge-soft {% if r.avg_percentage < 55 %}danger{% else %}warning{% endif %}">{{ r.avg_percentage }}%</span></td>
+                <td class="text-center"><span class="badge-soft {% if r.attendance_pct < 75 %}danger{% else %}success{% endif %}">{{ r.attendance_pct }}%</span></td>
+                <td class="text-end"><a href="{% url 'academics:student_detail' r.student.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">All assigned students are performing well!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-list-check text-primary"></i>Recent Assignments</h5>
+        <a href="{% url 'academics:assignment_create' %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-plus me-1"></i>New</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Assignment</th><th>Subject</th><th>Due</th><th class="text-end">Grade</th></tr></thead>
+          <tbody>
+            {% for a in assignments %}
+              <tr>
+                <td class="fw-semibold">{{ a.title|truncatechars:32 }}</td>
+                <td><span class="badge-soft primary">{{ a.subject.code }}</span></td>
+                <td class="small text-muted">{{ a.due_date|date:"d M Y" }}</td>
+                <td class="text-end"><a href="{% url 'academics:assignment_grade' a.pk %}" class="btn btn-sm btn-outline-success">Grade</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No assignments yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if faculty %}
+<script>
+  const fd = {{ charts_json|safe }};
+  const P = EduPulseCharts.palette;
+  EduPulseCharts.register(new Chart(document.getElementById('facSubjChart'), {
+    type: 'bar',
+    data: {
+      labels: fd.subjects.labels,
+      datasets: [{ label: 'Avg Score (%)', data: fd.subjects.avg, backgroundColor: P.blue, borderRadius: 8 }],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { max: 100, beginAtZero: true, grid: { color: EduPulseCharts.getThemeColors().grid }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+      },
+    }),
+  }));
+  EduPulseCharts.register(new Chart(document.getElementById('facGradeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: fd.grades.labels,
+      datasets: [{ data: fd.grades.counts, backgroundColor: ['#10b981','#2563eb','#3b82f6','#0ea5e9','#f59e0b','#f97316','#ef4444'], borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: EduPulseCharts.getThemeColors().text, usePointStyle: true } } } },
+  }));
+</script>
+{% endif %}
+{% endblock %}

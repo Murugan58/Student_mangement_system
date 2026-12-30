@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Mark Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Mark Class Attendance</h1><p class="page-subtitle">Select a subject and date to record or update attendance. Percentages auto-sync to Marks.</p></div>
+  <a href="{% url 'academics:attendance_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-clipboard-list me-1"></i>View Log</a>
+</div>
+
+<div class="card-saas mb-4">
+  <div class="card-saas-body py-3">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small mb-1">Subject</label>
+        <select name="subject" class="form-select" required>
+          <option value="">-- Select Subject --</option>
+          {% for subj in subjects %}
+            <option value="{{ subj.id }}" {% if selected_subject and selected_subject.id == subj.id %}selected{% endif %}>
+              {{ subj.code }} — {{ subj.name }} ({{ subj.department.code }} S{{ subj.semester }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Date</label>
+        <input type="date" name="date" value="{{ selected_date }}" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-users me-1"></i>Load Students</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if selected_subject %}
+  <div class="card-saas">
+    <div class="card-saas-header flex-wrap">
+      <h5 class="card-saas-title">
+        <i class="fa-solid fa-calendar-check text-success"></i>
+        {{ selected_subject.code }} — {{ selected_subject.name }} ({{ selected_date }})
+      </h5>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="markAll('Present')">All Present</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="markAll('Absent')">All Absent</button>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="subject" value="{{ selected_subject.id }}">
+      <input type="hidden" name="date" value="{{ selected_date }}">
+      <input type="hidden" name="save_attendance" value="1">
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Register No.</th><th>Student Name</th><th class="text-center">Current Att %</th><th>Status</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for row in student_rows %}
+              <tr>
+                <td class="fw-medium tabular-nums">{{ row.student.register_number }}</td>
+                <td class="fw-semibold">{{ row.student.full_name }}</td>
+                <td class="text-center"><span class="badge-soft {% if row.overall_pct >= 75 %}success{% else %}danger{% endif %}">{{ row.overall_pct }}%</span></td>
+                <td style="min-width:160px;">
+                  <select name="status_{{ row.student.id }}" class="form-select form-select-sm status-select">
+                    {% for val, label in statuses %}
+                      <option value="{{ val }}" {% if row.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="remarks_{{ row.student.id }}" value="{{ row.remarks }}" class="form-control form-control-sm" placeholder="Optional note"></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No active students found in this department.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if student_rows %}
+        <div class="p-3 border-top d-flex justify-content-end" style="border-color:var(--border-color)!important;">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Save Attendance</button>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function markAll(status) {
+    document.querySelectorAll('.status-select').forEach(sel => { sel.value = status; });
+  }
+</script>
+{% endblock %}

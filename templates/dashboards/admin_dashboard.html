@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Admin Control Center</h1>
+    <p class="page-subtitle">Institution-wide overview of students, faculty, performance, and attendance.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'academics:export_analytics_pdf' %}" class="btn btn-outline-danger btn-sm">
+      <i class="fa-solid fa-file-pdf me-1"></i>Analytics PDF
+    </a>
+    <a href="{% url 'academics:export_students_excel' %}" class="btn btn-outline-success btn-sm">
+      <i class="fa-solid fa-file-excel me-1"></i>Students Excel
+    </a>
+    <a href="{% url 'academics:student_create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus me-1"></i>Add Student
+    </a>
+  </div>
+</div>
+
+<!-- KPI Row (Live Database Statistics) -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Students</div>
+          <div class="kpi-value">{{ total_students }}</div>
+          <div class="kpi-trend text-success"><i class="fa-solid fa-circle-check"></i> Active</div>
+        </div>
+        <div class="kpi-icon blue" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-user-graduate"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Faculty</div>
+          <div class="kpi-value">{{ total_faculty }}</div>
+          <div class="kpi-trend text-primary">Teaching Staff</div>
+        </div>
+        <div class="kpi-icon purple" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-person-chalkboard"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Departments</div>
+          <div class="kpi-value">{{ total_departments }}</div>
+          <div class="kpi-trend text-info">Academic Units</div>
+        </div>
+        <div class="kpi-icon cyan" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-building-columns"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Subjects</div>
+          <div class="kpi-value">{{ total_subjects }}</div>
+          <div class="kpi-trend text-secondary">Courses</div>
+        </div>
+        <div class="kpi-icon blue" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-book-open"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Avg. Marks</div>
+          <div class="kpi-value">{{ avg_performance }}%</div>
+          <div class="kpi-trend text-success">{{ pass_rate }}% Pass</div>
+        </div>
+        <div class="kpi-icon green" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-chart-line"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-saas hover-lift h-100">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Attendance</div>
+          <div class="kpi-value">{{ avg_attendance }}%</div>
+          <div class="kpi-trend {% if support_count > 0 %}text-warning{% else %}text-success{% endif %}">{{ support_count }} at risk</div>
+        </div>
+        <div class="kpi-icon amber" style="width:42px;height:42px;font-size:17px;"><i class="fa-solid fa-calendar-check"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-chart-area text-primary"></i>Semester Performance & Pass Rate</h5>
+        <a href="{% url 'academics:analytics' %}" class="btn btn-sm btn-outline-primary">Full Analytics</a>
+      </div>
+      <div class="card-saas-body">
+        <div class="chart-container"><canvas id="semesterChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-chart-pie text-success"></i>Attendance Breakdown</h5>
+      </div>
+      <div class="card-saas-body">
+        <div class="chart-container"><canvas id="attendancePieChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-building-columns text-purple"></i>Department Performance Comparison</h5>
+      </div>
+      <div class="card-saas-body">
+        <div class="chart-container sm"><canvas id="deptChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-award text-warning"></i>Grade Distribution</h5>
+      </div>
+      <div class="card-saas-body">
+        <div class="chart-container sm"><canvas id="gradeChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Grid: Top Students, Activities & Notifications -->
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-trophy text-warning"></i>Top Performing Students</h5>
+        <a href="{% url 'academics:analytics' %}" class="small fw-semibold">View Top 10</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead>
+            <tr><th>Student</th><th>Dept</th><th class="text-center">CGPA</th><th class="text-end">Avg</th></tr>
+          </thead>
+          <tbody>
+            {% for r in top_students %}
+              <tr>
+                <td>
+                  <a href="{% url 'academics:student_detail' r.student.pk %}" class="d-flex align-items-center gap-2 text-reset">
+                    <div class="avatar-circle sm">
+                      {% if r.student.photo %}<img src="{{ r.student.photo.url }}" alt="">{% else %}{{ r.student.initials }}{% endif %}
+                    </div>
+                    <div>
+                      <div class="fw-semibold" style="font-size:13px;">{{ r.student.full_name }}</div>
+                      <div class="text-muted" style="font-size:11px;">{{ r.student.register_number }}</div>
+                    </div>
+                  </a>
+                </td>
+                <td><span class="badge-soft primary">{{ r.student.department.code }}</span></td>
+                <td class="text-center fw-bold tabular-nums">{{ r.cgpa }}</td>
+                <td class="text-end text-success fw-semibold tabular-nums">{{ r.avg_percentage }}%</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No student marks recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-clock-rotate-left text-primary"></i>Recent Activities</h5>
+      </div>
+      <div class="card-saas-body py-2">
+        {% for log in recent_activities %}
+          <div class="activity-item">
+            <div class="activity-dot {% if log.action == 'delete' %}bg-danger-subtle text-danger{% elif log.action == 'grade' %}bg-success-subtle text-success{% elif log.action == 'login' %}bg-primary-subtle text-primary{% else %}bg-warning-subtle text-warning{% endif %}">
+              <i class="fa-solid {% if log.action == 'login' %}fa-right-to-bracket{% elif log.action == 'grade' %}fa-award{% elif log.action == 'attendance' %}fa-calendar-check{% elif log.action == 'export' %}fa-download{% elif log.action == 'delete' %}fa-trash{% else %}fa-bolt{% endif %}"></i>
+            </div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="small fw-medium">{{ log.description }}</div>
+              <div class="text-muted" style="font-size:11px;">{{ log.created_at|timesince }} ago</div>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted small py-3 text-center mb-0">No recent activity yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-bell text-danger"></i>Notifications</h5>
+        <a href="{% url 'academics:notification_create' %}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Send Notification"><i class="fa-solid fa-plus"></i></a>
+      </div>
+      <div class="card-saas-body py-2">
+        {% for n in notifications %}
+          <div class="py-2 border-bottom" style="border-color:var(--border-subtle)!important;">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge-soft {{ n.notification_type }}" style="font-size:10px;">{{ n.notification_type|title }}</span>
+              <small class="text-muted" style="font-size:10.5px;">{{ n.created_at|date:"d M" }}</small>
+            </div>
+            <div class="fw-semibold" style="font-size:12.5px;">{{ n.title }}</div>
+            <div class="text-muted small">{{ n.message|truncatechars:70 }}</div>
+          </div>
+        {% empty %}
+          <p class="text-muted small py-3 text-center mb-0">No notifications.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const chartData = {{ charts_json|safe }};
+  const P = EduPulseCharts.palette;
+
+  // 1. Semester Performance Chart
+  EduPulseCharts.register(new Chart(document.getElementById('semesterChart'), {
+    type: 'bar',
+    data: {
+      labels: chartData.semester.labels,
+      datasets: [
+        {
+          label: 'Average Score (%)',
+          data: chartData.semester.avg,
+          backgroundColor: P.blue,
+          borderRadius: 8,
+          barPercentage: 0.55,
+        },
+        {
+          label: 'Pass Rate (%)',
+          data: chartData.semester.pass_rate,
+          type: 'line',
+          borderColor: P.green,
+          backgroundColor: 'rgba(16,185,129,0.12)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true,
+          pointRadius: 4,
+        },
+      ],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { max: 100, beginAtZero: true, ticks: { color: EduPulseCharts.getThemeColors().text }, grid: { color: EduPulseCharts.getThemeColors().grid } },
+      },
+    }),
+  }));
+
+  // 2. Attendance Doughnut Chart
+  EduPulseCharts.register(new Chart(document.getElementById('attendancePieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: chartData.attendance.labels,
+      datasets: [{
+        data: chartData.attendance.counts,
+        backgroundColor: [P.green, P.red, P.amber, P.cyan],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: { legend: { position: 'bottom', labels: { color: EduPulseCharts.getThemeColors().text, usePointStyle: true, padding: 12 } } },
+    },
+  }));
+
+  // 3. Department Comparison
+  EduPulseCharts.register(new Chart(document.getElementById('deptChart'), {
+    type: 'bar',
+    data: {
+      labels: chartData.department.labels,
+      datasets: [
+        { label: 'Avg Score (%)', data: chartData.department.avg, backgroundColor: P.purple, borderRadius: 8 },
+        { label: 'Attendance (%)', data: chartData.department.attendance, backgroundColor: P.cyan, borderRadius: 8 },
+      ],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { max: 100, beginAtZero: true, ticks: { color: EduPulseCharts.getThemeColors().text }, grid: { color: EduPulseCharts.getThemeColors().grid } },
+      },
+    }),
+  }));
+
+  // 4. Grade Distribution
+  EduPulseCharts.register(new Chart(document.getElementById('gradeChart'), {
+    type: 'bar',
+    data: {
+      labels: chartData.grades.labels,
+      datasets: [{
+        label: 'Count',
+        data: chartData.grades.counts,
+        backgroundColor: ['#10b981', '#2563eb', '#3b82f6', '#0ea5e9', '#f59e0b', '#f97316', '#ef4444'],
+        borderRadius: 6,
+      }],
+    },
+    options: EduPulseCharts.baseOptions({ plugins: { legend: { display: false } } }),
+  }));
+</script>
+{% endblock %}

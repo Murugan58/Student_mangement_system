@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Grade Assignment{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Grade: {{ assignment.title }}</h1>
+    <p class="page-subtitle">{{ assignment.subject.code }} — {{ assignment.subject.name }} &bull; Max Marks: <strong>{{ assignment.max_marks }}</strong> &bull; Due: {{ assignment.due_date|date:"d M Y" }}</p>
+  </div>
+  <a href="{% url 'academics:assignment_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i>Back</a>
+</div>
+<div class="card-saas">
+  <form method="post">
+    {% csrf_token %}
+    <div class="table-responsive">
+      <table class="table-saas">
+        <thead><tr><th>Register No.</th><th>Student</th><th>Status</th><th style="width:130px;">Marks (0–{{ assignment.max_marks }})</th><th>Feedback</th></tr></thead>
+        <tbody>
+          {% for sub in submissions %}
+            <tr>
+              <td class="tabular-nums">{{ sub.student.register_number }}</td>
+              <td class="fw-semibold">{{ sub.student.full_name }}</td>
+              <td style="min-width:140px;">
+                <select name="status_{{ sub.id }}" class="form-select form-select-sm">
+                  {% for val, label in statuses %}<option value="{{ val }}" {% if sub.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </td>
+              <td><input type="number" step="0.5" min="0" max="{{ assignment.max_marks }}" name="marks_{{ sub.id }}" value="{{ sub.marks_obtained|default_if_none:'' }}" class="form-control form-control-sm"></td>
+              <td><input type="text" name="feedback_{{ sub.id }}" value="{{ sub.feedback }}" class="form-control form-control-sm" placeholder="Short feedback..."></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No students enrolled for this subject yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if submissions %}
+      <div class="p-3 border-top d-flex justify-content-end" style="border-color:var(--border-color)!important;">
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Save All Grades</button>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

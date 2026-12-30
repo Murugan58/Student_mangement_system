@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">Select Department, Year & Semester to filter students, then enter Total and Attended Classes.</p>
+  </div>
+  <a href="{% url 'academics:attendance_summary_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i>Back</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-saas">
+      <div class="card-saas-body">
+        <form method="post">
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger small rounded-3">
+              <strong>Please correct the errors below:</strong>
+              <ul class="mb-0 mt-1">
+                {% for field, errs in form.errors.items %}
+                  <li><strong>{{ field|title }}:</strong> {{ errs.0 }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Department *</label>{{ form.department }}</div>
+            <div class="col-md-4"><label class="form-label">Year *</label>{{ form.year }}</div>
+            <div class="col-md-4"><label class="form-label">Semester *</label>{{ form.semester }}</div>
+            <div class="col-md-12"><label class="form-label">Student *</label>{{ form.student }}</div>
+            <div class="col-md-12"><label class="form-label">Subject (Optional)</label>{{ form.subject }}</div>
+            <div class="col-md-6"><label class="form-label">Total Classes *</label>{{ form.total_classes }}</div>
+            <div class="col-md-6"><label class="form-label">Attended Classes *</label>{{ form.attended_classes }}</div>
+            <div class="col-12"><label class="form-label">Remarks</label>{{ form.remarks }}</div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'academics:attendance_summary_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save Attendance</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Percentage Preview -->
+  <div class="col-lg-4">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-percent text-primary"></i>Live Attendance Calculator</h5>
+      </div>
+      <div class="card-saas-body text-center">
+        <div class="display-4 fw-bold tabular-nums text-primary mb-2" id="attPctDisplay">0.0%</div>
+        <div class="progress-thin mb-3" style="height:10px;">
+          <div id="attProgressBar" class="h-100 bg-success" style="width:0%;transition:width 0.2s;"></div>
+        </div>
+        <div id="attStatusBadge" class="badge-soft secondary">Enter classes to calculate</div>
+        <div class="small text-muted mt-3" id="attWarning"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const deptSel = document.getElementById('id_department');
+  const yearSel = document.getElementById('id_year');
+  const semSel = document.getElementById('id_semester');
+  const stuSel = document.getElementById('id_student');
+  const totalIn = document.getElementById('id_total_classes');
+  const attIn = document.getElementById('id_attended_classes');
+
+  function updateAttPreview() {
+    const total = parseInt(totalIn?.value, 10) || 0;
+    const attended = parseInt(attIn?.value, 10) || 0;
+    const pctEl = document.getElementById('attPctDisplay');
+    const bar = document.getElementById('attProgressBar');
+    const badge = document.getElementById('attStatusBadge');
+    const warn = document.getElementById('attWarning');
+
+    if (total <= 0) {
+      pctEl.textContent = '0.0%';
+      bar.style.width = '0%';
+      badge.className = 'badge-soft secondary';
+      badge.textContent = 'Enter total classes';
+      warn.textContent = '';
+      return;
+    }
+    if (attended > total) {
+      pctEl.textContent = 'Invalid';
+      bar.style.width = '100%';
+      bar.className = 'h-100 bg-danger';
+      badge.className = 'badge-soft danger';
+      badge.textContent = 'Attended cannot exceed Total!';
+      warn.textContent = '';
+      return;
+    }
+    const pct = (attended / total) * 100;
+    pctEl.textContent = pct.toFixed(2) + '%';
+    bar.style.width = Math.min(100, pct) + '%';
+    if (pct >= 75) {
+      bar.className = 'h-100 bg-success';
+      badge.className = 'badge-soft success';
+      badge.textContent = 'Eligible / Good Standing';
+      warn.textContent = '';
+    } else {
+      bar.className = 'h-100 bg-danger';
+      badge.className = 'badge-soft danger';
+      badge.textContent = 'Below 75% Requirement';
+      warn.textContent = 'This student may require academic support.';
+    }
+  }
+
+  function refreshStudents() {
+    const params = new URLSearchParams();
+    if (deptSel?.value) params.set('department', deptSel.value);
+    if (yearSel?.value) params.set('year', yearSel.value);
+    if (semSel?.value) params.set('semester', semSel.value);
+    const current = stuSel?.value;
+    fetch("{% url 'academics:students_by_filter_api' %}?" + params.toString())
+      .then(r => r.json())
+      .then(data => {
+        if (!stuSel) return;
+        stuSel.innerHTML = '<option value="">-- Select Student --</option>';
+        (data.students || []).forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.label;
+          if (String(s.id) === String(current)) opt.selected = true;
+          stuSel.appendChild(opt);
+        });
+      })
+      .catch(() => {});
+  }
+
+  [deptSel, yearSel, semSel].forEach(el => { if (el) el.addEventListener('change', refreshStudents); });
+  [totalIn, attIn].forEach(el => { if (el) el.addEventListener('input', updateAttPreview); });
+  updateAttPreview();
+</script>
+{% endblock %}

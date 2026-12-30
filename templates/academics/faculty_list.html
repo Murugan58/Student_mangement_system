@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Faculty Members{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Faculty Management</h1><p class="page-subtitle">Manage faculty profiles, departments, login accounts, and subject allocations.</p></div>
+  <a href="{% url 'academics:faculty_create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>Add Faculty</a>
+</div>
+<div class="card-saas mb-4">
+  <div class="card-saas-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5"><input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search by name, faculty ID, email..."></div>
+      <div class="col-md-4">
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+        <a href="{% url 'academics:faculty_list' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card-saas">
+  <div class="table-responsive">
+    <table class="table-saas">
+      <thead><tr><th>Faculty</th><th>Faculty ID</th><th>Department</th><th>Designation</th><th class="text-center">Subjects</th><th class="text-center">Advisees</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for f in faculty_members %}
+          <tr>
+            <td>
+              <a href="{% url 'academics:faculty_detail' f.pk %}" class="d-flex align-items-center gap-2 text-reset">
+                <div class="avatar-circle sm">{% if f.photo %}<img src="{{ f.photo.url }}" alt="">{% else %}{{ f.user.initials }}{% endif %}</div>
+                <div><div class="fw-semibold">{{ f.full_name }}</div><small class="text-muted">{{ f.email }}</small></div>
+              </a>
+            </td>
+            <td class="fw-medium">{{ f.employee_id }}</td>
+            <td><span class="badge-soft primary">{{ f.department.code }}</span></td>
+            <td>{{ f.designation }}</td>
+            <td class="text-center fw-semibold">{{ f.subject_count }}</td>
+            <td class="text-center fw-semibold">{{ f.advisee_count }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'academics:faculty_detail' f.pk %}" class="btn btn-sm btn-outline-primary" title="View Details"><i class="fa-regular fa-eye"></i></a>
+              <a href="{% url 'academics:faculty_edit' f.pk %}" class="btn btn-sm btn-outline-warning" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a>
+              <form method="post" action="{% url 'academics:faculty_delete' f.pk %}" class="d-inline" data-confirm="Permanently delete faculty '{{ f.full_name }}' ({{ f.employee_id }}) and their login account?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No faculty members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="px-4 py-3 border-top d-flex justify-content-between align-items-center" style="border-color:var(--border-color)!important;">
+      <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&department={{ selected_dept }}">Prev</a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&department={{ selected_dept }}">Next</a></li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

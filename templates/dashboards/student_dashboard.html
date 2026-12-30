@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<!-- Hero Student Profile Banner -->
+<div class="profile-banner mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index:2;">
+    <div class="d-flex align-items-center gap-3">
+      <div class="avatar-circle lg">
+        {% if student.photo %}<img src="{{ student.photo.url }}" alt="{{ student.full_name }}">{% else %}{{ student.initials }}{% endif %}
+      </div>
+      <div>
+        <span class="badge bg-white bg-opacity-25 text-white mb-1">{{ student.register_number }}</span>
+        <h2 class="fw-bold mb-1 text-white">{{ student.full_name }}</h2>
+        <div class="text-white-50 small">
+          {{ student.department.name }} &bull; Year {{ student.year }} &bull; Semester {{ student.semester }}
+        </div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'academics:student_detail' student.pk %}" class="btn btn-light btn-sm fw-semibold">
+        <i class="fa-regular fa-id-card me-1"></i>Full Profile
+      </a>
+      <a href="{% url 'academics:export_student_pdf' student.pk %}" class="btn btn-warning btn-sm fw-semibold">
+        <i class="fa-solid fa-file-pdf me-1"></i>Download Transcript PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card-saas h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Cumulative GPA</div><div class="kpi-value">{{ cgpa }}</div><div class="kpi-trend text-primary">Out of 10.00</div></div>
+      <div class="kpi-icon blue"><i class="fa-solid fa-graduation-cap"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Average Score</div><div class="kpi-value">{{ avg_pct }}%</div><div class="kpi-trend text-success">Across all subjects</div></div>
+      <div class="kpi-icon green"><i class="fa-solid fa-award"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas h-100"><div class="kpi-card">
+      <div>
+        <div class="kpi-label">Attendance</div>
+        <div class="kpi-value">{{ overall_att }}%</div>
+        <div class="kpi-trend {% if overall_att >= 75 %}text-success{% else %}text-danger{% endif %}">
+          {% if overall_att >= 75 %}Good Standing{% else %}Below 75% Target{% endif %}
+        </div>
+      </div>
+      <div class="kpi-icon amber"><i class="fa-solid fa-calendar-check"></i></div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-saas h-100"><div class="kpi-card">
+      <div><div class="kpi-label">Subjects Graded</div><div class="kpi-value">{{ marks|length }}</div><div class="kpi-trend text-muted">Personal Records</div></div>
+      <div class="kpi-icon purple"><i class="fa-solid fa-book-open"></i></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-chart-line text-primary"></i>Performance History (SGPA)</h5>
+      </div>
+      <div class="card-saas-body"><div class="chart-container sm"><canvas id="stuHistoryChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-chart-column text-success"></i>Subject Scores vs Attendance</h5>
+      </div>
+      <div class="card-saas-body"><div class="chart-container sm"><canvas id="stuSubjectChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject-wise Marks Table -->
+<div class="card-saas mb-4">
+  <div class="card-saas-header flex-wrap">
+    <h5 class="card-saas-title"><i class="fa-solid fa-table text-primary"></i>Subject-wise Marks & Grades</h5>
+    <form method="get" class="d-flex gap-2">
+      <select name="semester" class="form-select form-select-sm" style="width:160px;" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for sem in semesters %}
+          <option value="{{ sem }}" {% if selected_semester == sem|stringformat:"s" %}selected{% endif %}>Semester {{ sem }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table-saas">
+      <thead>
+        <tr>
+          <th>Code</th><th>Subject</th><th class="text-center">Sem</th>
+          <th class="text-center">Internal</th><th class="text-center">External</th>
+          <th class="text-center">Assignment</th><th class="text-center">Total</th>
+          <th class="text-center">Att %</th><th class="text-center">Grade</th><th class="text-center">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in marks %}
+          <tr>
+            <td class="fw-semibold">{{ m.subject.code }}</td>
+            <td>{{ m.subject.name }}</td>
+            <td class="text-center">{{ m.semester }}</td>
+            <td class="text-center tabular-nums">{{ m.internal_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.external_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.assignment_marks }}</td>
+            <td class="text-center fw-bold tabular-nums">{{ m.total_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.attendance_percentage }}%</td>
+            <td class="text-center"><span class="badge-soft {% if m.grade == 'F' %}danger{% elif m.grade in 'O,A+' %}success{% else %}primary{% endif %}">{{ m.grade }}</span></td>
+            <td class="text-center"><span class="badge-soft {% if m.is_pass %}success{% else %}danger{% endif %}">{% if m.is_pass %}Pass{% else %}Fail{% endif %}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-4">No marks published yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Attendance & Assignments -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-clipboard-user text-warning"></i>Current Semester Attendance</h5>
+      </div>
+      <div class="card-saas-body">
+        {% for row in subject_attendance %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold">{{ row.subject.code }} — {{ row.subject.name }}</span>
+              <span class="fw-bold {% if row.percentage < 75 %}text-danger{% else %}text-success{% endif %}">{{ row.percentage }}% ({{ row.present }}/{{ row.total }})</span>
+            </div>
+            <div class="progress-thin">
+              <div class="h-100 {% if row.percentage < 75 %}bg-danger{% elif row.percentage < 85 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ row.percentage }}%;"></div>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No attendance entries for the current semester yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-list-check text-primary"></i>My Assignments</h5>
+        <a href="{% url 'academics:assignment_list' %}" class="small fw-semibold">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Assignment</th><th>Due</th><th>Status</th><th class="text-end">Marks</th></tr></thead>
+          <tbody>
+            {% for row in assignment_rows %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ row.assignment.title|truncatechars:28 }}</div>
+                  <small class="text-muted">{{ row.assignment.subject.code }}</small>
+                </td>
+                <td class="small">{{ row.assignment.due_date|date:"d M" }}</td>
+                <td>
+                  {% if row.submission %}
+                    <span class="badge-soft {% if row.submission.status == 'Graded' %}success{% elif row.submission.status == 'Submitted' %}primary{% else %}warning{% endif %}">{{ row.submission.status }}</span>
+                  {% else %}
+                    <span class="badge-soft warning">Pending</span>
+                  {% endif %}
+                </td>
+                <td class="text-end fw-semibold">
+                  {% if row.submission and row.submission.marks_obtained != None %}{{ row.submission.marks_obtained }}/{{ row.assignment.max_marks }}{% else %}—{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No assignments assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const sd = {{ charts_json|safe }};
+  const P = EduPulseCharts.palette;
+  EduPulseCharts.register(new Chart(document.getElementById('stuHistoryChart'), {
+    type: 'line',
+    data: {
+      labels: sd.history.labels,
+      datasets: [{
+        label: 'SGPA (out of 10)',
+        data: sd.history.sgpa,
+        borderColor: P.blue,
+        backgroundColor: P.blueLight,
+        borderWidth: 3,
+        tension: 0.35,
+        fill: true,
+        pointRadius: 5,
+      }],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { min: 0, max: 10, grid: { color: EduPulseCharts.getThemeColors().grid }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+      },
+    }),
+  }));
+
+  EduPulseCharts.register(new Chart(document.getElementById('stuSubjectChart'), {
+    type: 'bar',
+    data: {
+      labels: sd.subjects.labels,
+      datasets: [
+        { label: 'Score (%)', data: sd.subjects.scores, backgroundColor: P.purple, borderRadius: 6 },
+        { label: 'Attendance (%)', data: sd.subjects.attendance, backgroundColor: P.green, borderRadius: 6 },
+      ],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { min: 0, max: 100, grid: { color: EduPulseCharts.getThemeColors().grid }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+      },
+    }),
+  }));
+</script>
+{% endblock %}

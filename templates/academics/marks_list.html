@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Marks & Grades{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Academic Marks & Performance</h1><p class="page-subtitle">Internal, external, assignment marks with automatic grade and CGPA calculation.</p></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'academics:marklist' %}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-file-lines me-1"></i>Marklist Generator</a>
+    <a href="{% url 'academics:export_marks_excel' %}?department={{ selected_dept }}&semester={{ selected_sem }}" class="btn btn-outline-success btn-sm"><i class="fa-solid fa-file-excel me-1"></i>Export Excel</a>
+    <a href="{% url 'academics:marks_create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>Add Marks</a>
+  </div>
+</div>
+<div class="card-saas mb-4">
+  <div class="card-saas-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3"><input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Student / Reg no. / Subject..."></div>
+      <div class="col-6 col-md-2">
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Depts</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="subject" class="form-select form-select-sm">
+          <option value="">All Subjects</option>
+          {% for subj in subjects %}<option value="{{ subj.id }}" {% if selected_subject == subj.id|stringformat:"s" %}selected{% endif %}>{{ subj.code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="semester" class="form-select form-select-sm">
+          <option value="">All Semesters</option>
+          {% for s in semesters %}<option value="{{ s }}" {% if selected_sem == s|stringformat:"s" %}selected{% endif %}>Semester {{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select name="grade" class="form-select form-select-sm">
+          <option value="">Grade</option>
+          {% for g in grades %}<option value="{{ g }}" {% if selected_grade == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+        <a href="{% url 'academics:marks_list' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-left"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card-saas">
+  <div class="table-responsive">
+    <table class="table-saas">
+      <thead>
+        <tr>
+          <th>Student</th><th>Subject</th><th class="text-center">Sem</th>
+          <th class="text-center">Int</th><th class="text-center">Ext</th><th class="text-center">Asg</th>
+          <th class="text-center">Total</th><th class="text-center">Att %</th><th class="text-center">Grade</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in page_obj %}
+          <tr>
+            <td>
+              <a href="{% url 'academics:student_detail' m.student.pk %}" class="fw-semibold text-reset">{{ m.student.full_name }}</a>
+              <div class="text-muted" style="font-size:11px;">{{ m.student.register_number }} &bull; {{ m.student.department.code }}</div>
+            </td>
+            <td><strong>{{ m.subject.code }}</strong><div class="text-muted small">{{ m.subject.name|truncatechars:26 }}</div></td>
+            <td class="text-center">S{{ m.semester }}</td>
+            <td class="text-center tabular-nums">{{ m.internal_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.external_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.assignment_marks }}</td>
+            <td class="text-center fw-bold tabular-nums">{{ m.total_marks }}</td>
+            <td class="text-center tabular-nums">{{ m.attendance_percentage }}%</td>
+            <td class="text-center"><span class="badge-soft {% if m.grade == 'F' %}danger{% elif m.grade in 'O,A+' %}success{% else %}primary{% endif %}">{{ m.grade }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'academics:marks_edit' m.pk %}" class="btn btn-sm btn-outline-warning"><i class="fa-regular fa-pen-to-square"></i></a>
+              <form method="post" action="{% url 'academics:marks_delete' m.pk %}" class="d-inline" data-confirm="Delete marks record for {{ m.student.register_number }} in {{ m.subject.code }}?">
+                {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-regular fa-trash-can"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="10" class="text-center text-muted py-5">No marks records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="px-4 py-3 border-top d-flex justify-content-between align-items-center" style="border-color:var(--border-color)!important;">
+      <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&department={{ selected_dept }}&subject={{ selected_subject }}&semester={{ selected_sem }}&grade={{ selected_grade }}">Prev</a></li>{% endif %}
+        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&department={{ selected_dept }}&subject={{ selected_subject }}&semester={{ selected_sem }}&grade={{ selected_grade }}">Next</a></li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Page Not Found (404){% endblock %}
+{% block content %}
+<div class="card-saas mx-auto p-5 text-center my-5" style="max-width:500px;">
+  <div class="kpi-icon amber mx-auto mb-3" style="width:68px;height:68px;font-size:30px;"><i class="fa-solid fa-compass"></i></div>
+  <h2 class="fw-bold mb-2">404 — Page Not Found</h2>
+  <p class="text-muted mb-4">The page or record you requested could not be found.</p>
+  <a href="{% url 'academics:dashboard_redirect' %}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}

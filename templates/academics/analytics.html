@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Advanced Analytics{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Advanced Academic Analytics</h1>
+    <p class="page-subtitle">Semester comparisons, subject mastery, attendance insights, and early intervention lists.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'academics:export_analytics_pdf' %}?department={{ selected_dept }}&semester={{ selected_sem }}" class="btn btn-danger btn-sm">
+      <i class="fa-solid fa-file-pdf me-1"></i>Export PDF Report
+    </a>
+    <a href="{% url 'academics:export_marks_excel' %}?department={{ selected_dept }}&semester={{ selected_sem }}" class="btn btn-success btn-sm">
+      <i class="fa-solid fa-file-excel me-1"></i>Export Marks Excel
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card-saas mb-4">
+  <div class="card-saas-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Filter by Department</label>
+        <select name="department" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}<option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"s" %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Filter by Semester</label>
+        <select name="semester" class="form-select form-select-sm">
+          <option value="">All Semesters</option>
+          {% for s in semesters %}<option value="{{ s }}" {% if selected_sem == s|stringformat:"s" %}selected{% endif %}>Semester {{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="fa-solid fa-chart-line me-1"></i>Apply Filters</button>
+        <a href="{% url 'academics:analytics' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Average Score</div><div class="kpi-value">{{ analytics.overall_avg }}%</div></div><div class="kpi-icon blue"><i class="fa-solid fa-chart-simple"></i></div></div></div></div>
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Pass Rate</div><div class="kpi-value">{{ analytics.overall_pass_rate }}%</div></div><div class="kpi-icon green"><i class="fa-solid fa-check-double"></i></div></div></div></div>
+  <div class="col-md-4"><div class="card-saas"><div class="kpi-card"><div><div class="kpi-label">Overall Attendance</div><div class="kpi-value">{{ analytics.overall_att }}%</div></div><div class="kpi-icon amber"><i class="fa-solid fa-calendar-check"></i></div></div></div></div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-book-open text-primary"></i>Subject-wise Average & Pass Rate</h5></div>
+      <div class="card-saas-body"><div class="chart-container lg"><canvas id="anSubjectChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-layer-group text-success"></i>Semester Comparison</h5></div>
+      <div class="card-saas-body"><div class="chart-container lg"><canvas id="anSemesterChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Top 10 & Support Students -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-trophy text-warning"></i>Top 10 Performing Students</h5></div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>#</th><th>Student</th><th>Dept</th><th class="text-center">CGPA</th><th class="text-center">Avg %</th><th class="text-center">Att %</th></tr></thead>
+          <tbody>
+            {% for r in analytics.top_students %}
+              <tr>
+                <td class="fw-bold">{% if forloop.counter <= 3 %}<span class="badge-soft warning">{{ forloop.counter }}</span>{% else %}{{ forloop.counter }}{% endif %}</td>
+                <td><a href="{% url 'academics:student_detail' r.student.pk %}" class="fw-semibold text-reset">{{ r.student.full_name }}</a><div class="small text-muted">{{ r.student.register_number }}</div></td>
+                <td><span class="badge-soft primary">{{ r.student.department.code }}</span></td>
+                <td class="text-center fw-bold">{{ r.cgpa }}</td>
+                <td class="text-center text-success fw-semibold">{{ r.avg_percentage }}%</td>
+                <td class="text-center">{{ r.attendance_pct }}%</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No data available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-saas h-100">
+      <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-triangle-exclamation text-danger"></i>Students Requiring Academic Support</h5></div>
+      <div class="table-responsive">
+        <table class="table-saas">
+          <thead><tr><th>Student</th><th>Dept</th><th class="text-center">Avg %</th><th class="text-center">Att %</th><th class="text-center">Failed</th></tr></thead>
+          <tbody>
+            {% for r in analytics.support_students %}
+              <tr>
+                <td><a href="{% url 'academics:student_detail' r.student.pk %}" class="fw-semibold text-reset">{{ r.student.full_name }}</a><div class="small text-muted">{{ r.student.register_number }}</div></td>
+                <td><span class="badge-soft primary">{{ r.student.department.code }}</span></td>
+                <td class="text-center"><span class="badge-soft {% if r.avg_percentage < 55 %}danger{% else %}warning{% endif %}">{{ r.avg_percentage }}%</span></td>
+                <td class="text-center"><span class="badge-soft {% if r.attendance_pct < 75 %}danger{% else %}success{% endif %}">{{ r.attendance_pct }}%</span></td>
+                <td class="text-center fw-bold {% if r.failed_count > 0 %}text-danger{% endif %}">{{ r.failed_count }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">Great news — no students flagged for academic support!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const ad = {{ charts_json|safe }};
+  const P = EduPulseCharts.palette;
+
+  EduPulseCharts.register(new Chart(document.getElementById('anSubjectChart'), {
+    type: 'bar',
+    data: {
+      labels: ad.subject.labels,
+      datasets: [
+        { label: 'Average (%)', data: ad.subject.avg, backgroundColor: P.blue, borderRadius: 6 },
+        { label: 'Pass Rate (%)', data: ad.subject.pass_rate, backgroundColor: P.green, borderRadius: 6 },
+      ],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { max: 100, beginAtZero: true, grid: { color: EduPulseCharts.getThemeColors().grid }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+      },
+    }),
+  }));
+
+  EduPulseCharts.register(new Chart(document.getElementById('anSemesterChart'), {
+    type: 'line',
+    data: {
+      labels: ad.semester.labels,
+      datasets: [
+        { label: 'Avg Score (%)', data: ad.semester.avg, borderColor: P.purple, backgroundColor: 'rgba(99,102,241,0.14)', borderWidth: 3, tension: 0.35, fill: true },
+        { label: 'Pass Rate (%)', data: ad.semester.pass_rate, borderColor: P.green, backgroundColor: 'rgba(16,185,129,0.10)', borderWidth: 2.5, tension: 0.35, fill: true },
+      ],
+    },
+    options: EduPulseCharts.baseOptions({
+      scales: {
+        x: { grid: { display: false }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+        y: { max: 100, beginAtZero: true, grid: { color: EduPulseCharts.getThemeColors().grid }, ticks: { color: EduPulseCharts.getThemeColors().text } },
+      },
+    }),
+  }));
+</script>
+{% endblock %}

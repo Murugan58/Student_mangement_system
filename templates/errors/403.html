@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Access Denied (403){% endblock %}
+{% block content %}
+<div class="card-saas mx-auto p-5 text-center my-5" style="max-width:500px;">
+  <div class="kpi-icon red mx-auto mb-3" style="width:68px;height:68px;font-size:30px;"><i class="fa-solid fa-shield-halved"></i></div>
+  <h2 class="fw-bold mb-2">403 — Access Denied</h2>
+  <p class="text-muted mb-4">You don't have permission to view this page or access another user's academic records.</p>
+  <a href="{% url 'academics:dashboard_redirect' %}" class="btn btn-primary">Return to My Dashboard</a>
+</div>
+{% endblock %}

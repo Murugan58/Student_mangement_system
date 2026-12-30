@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">{% if is_student %}My Assignments{% else %}Assignments & Grading{% endif %}</h1><p class="page-subtitle">Track coursework deadlines, submissions, and marks.</p></div>
+  {% if not is_student %}<a href="{% url 'academics:assignment_create' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i>New Assignment</a>{% endif %}
+</div>
+
+<div class="card-saas">
+  <div class="table-responsive">
+    {% if is_student %}
+      <table class="table-saas">
+        <thead><tr><th>Assignment</th><th>Subject</th><th>Due Date</th><th>Status</th><th class="text-center">Marks</th><th>Feedback</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td><div class="fw-semibold">{{ r.assignment.title }}</div><small class="text-muted">{{ r.assignment.description|truncatechars:60 }}</small></td>
+              <td><span class="badge-soft primary">{{ r.assignment.subject.code }}</span></td>
+              <td>{{ r.assignment.due_date|date:"d M Y" }}</td>
+              <td>
+                {% if r.submission %}<span class="badge-soft {% if r.submission.status == 'Graded' %}success{% elif r.submission.status == 'Submitted' %}primary{% else %}warning{% endif %}">{{ r.submission.status }}</span>
+                {% else %}<span class="badge-soft warning">Pending</span>{% endif %}
+              </td>
+              <td class="text-center fw-bold">
+                {% if r.submission and r.submission.marks_obtained != None %}{{ r.submission.marks_obtained }} / {{ r.assignment.max_marks }}{% else %}—{% endif %}
+              </td>
+              <td class="small text-muted">{{ r.submission.feedback|default:'—' }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-5">No assignments posted for your semester yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <table class="table-saas">
+        <thead><tr><th>Title</th><th>Subject</th><th>Due Date</th><th class="text-center">Max Marks</th><th class="text-center">Progress</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+          {% for a in assignments %}
+            <tr>
+              <td><div class="fw-semibold">{{ a.title }}</div><small class="text-muted">{{ a.description|truncatechars:60 }}</small></td>
+              <td><span class="badge-soft primary">{{ a.subject.code }}</span></td>
+              <td>{{ a.due_date|date:"d M Y" }}</td>
+              <td class="text-center">{{ a.max_marks }}</td>
+              <td class="text-center"><span class="badge-soft success">{{ a.graded_count }} / {{ a.submission_count }} Graded</span></td>
+              <td class="text-end"><a href="{% url 'academics:assignment_grade' a.pk %}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-pen me-1"></i>Grade</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-5">No assignments created yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

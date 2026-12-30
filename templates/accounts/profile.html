@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Account Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Account Settings & Security</h1>
+    <p class="page-subtitle">Manage your personal details, avatar, and password.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-saas text-center p-4">
+      <div class="d-flex justify-content-center mb-3">
+        <div class="avatar-circle lg">
+          {% if user.avatar_url %}
+            <img src="{{ user.avatar_url }}" alt="{{ user.display_name }}">
+          {% else %}
+            {{ user.initials }}
+          {% endif %}
+        </div>
+      </div>
+      <h5 class="fw-bold mb-1">{{ user.display_name }}</h5>
+      <p class="text-muted small mb-2">{{ user.email }}</p>
+      <div class="mb-3"><span class="badge-soft primary">{{ user.get_role_display }}</span></div>
+      <hr>
+      <div class="text-start small">
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Username</span>
+          <strong>{{ user.username }}</strong>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Phone</span>
+          <strong>{{ user.phone|default:'—' }}</strong>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Last Login</span>
+          <strong>{{ user.last_login|date:"d M Y, H:i"|default:'First login' }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-saas mb-4">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-regular fa-id-card text-primary"></i>Personal Information</h5>
+      </div>
+      <div class="card-saas-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="profile">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">First Name</label>
+              {{ user_form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last Name</label>
+              {{ user_form.last_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              {{ user_form.email }}
+              {% if user_form.email.errors %}<div class="text-danger small">{{ user_form.email.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone Number</label>
+              {{ user_form.phone }}
+              {% if user_form.phone.errors %}<div class="text-danger small">{{ user_form.phone.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Profile Photo (Max 3 MB)</label>
+              {{ user_form.avatar }}
+              {% if user_form.avatar.errors %}<div class="text-danger small">{{ user_form.avatar.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label">Bio</label>
+              {{ profile_form.bio }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Title / Label</label>
+              {{ profile_form.designation_label }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Address</label>
+              {{ profile_form.address }}
+            </div>
+          </div>
+          <div class="mt-4 d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-saas">
+      <div class="card-saas-header">
+        <h5 class="card-saas-title"><i class="fa-solid fa-lock text-warning"></i>Change Password</h5>
+      </div>
+      <div class="card-saas-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="password">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Current Password</label>
+              {{ password_form.old_password }}
+              {% if password_form.old_password.errors %}<div class="text-danger small">{{ password_form.old_password.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">New Password</label>
+              {{ password_form.new_password1 }}
+              {% if password_form.new_password1.errors %}<div class="text-danger small">{{ password_form.new_password1.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Confirm New Password</label>
+              {{ password_form.new_password2 }}
+              {% if password_form.new_password2.errors %}<div class="text-danger small">{{ password_form.new_password2.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="mt-4 d-flex justify-content-end">
+            <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-shield me-2"></i>Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

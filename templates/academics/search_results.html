@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Search Results{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Search Results</h1><p class="page-subtitle">Results for "<strong>{{ query }}</strong>"</p></div>
+</div>
+
+{% if students %}
+  <div class="card-saas mb-4">
+    <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-user-graduate text-primary"></i>Students</h5></div>
+    <div class="table-responsive">
+      <table class="table-saas">
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td><a href="{% url 'academics:student_detail' s.pk %}" class="fw-semibold">{{ s.full_name }}</a></td>
+              <td>{{ s.register_number }}</td>
+              <td><span class="badge-soft primary">{{ s.department.code }}</span></td>
+              <td class="text-end"><a href="{% url 'academics:student_detail' s.pk %}" class="btn btn-sm btn-outline-primary">View Profile</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% if faculty_list %}
+  <div class="card-saas mb-4">
+    <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-person-chalkboard text-purple"></i>Faculty</h5></div>
+    <div class="table-responsive">
+      <table class="table-saas">
+        <tbody>
+          {% for f in faculty_list %}
+            <tr><td class="fw-semibold">{{ f.full_name }}</td><td>{{ f.employee_id }}</td><td><span class="badge-soft primary">{{ f.department.code }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% if subjects %}
+  <div class="card-saas mb-4">
+    <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-book-open text-success"></i>Subjects</h5></div>
+    <div class="table-responsive">
+      <table class="table-saas">
+        <tbody>
+          {% for subj in subjects %}
+            <tr><td class="fw-bold">{{ subj.code }}</td><td>{{ subj.name }}</td><td>Sem {{ subj.semester }} &bull; {{ subj.department.code }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% if departments %}
+  <div class="card-saas">
+    <div class="card-saas-header"><h5 class="card-saas-title"><i class="fa-solid fa-building-columns text-warning"></i>Departments</h5></div>
+    <div class="card-saas-body d-flex flex-wrap gap-2">
+      {% for d in departments %}<span class="badge-soft primary p-2">{{ d.code }} — {{ d.name }}</span>{% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+{% if not students and not faculty_list and not subjects and not departments %}
+  <div class="card-saas p-5 text-center text-muted">No matching records found for "{{ query }}".</div>
+{% endif %}
+{% endblock %}
